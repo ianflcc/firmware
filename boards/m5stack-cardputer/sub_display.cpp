@@ -214,7 +214,7 @@ void subDisplayInit() {
     if (subReady) return;
     subSpi.begin(SUB_TFT_SCLK, SUB_TFT_MISO, SUB_TFT_MOSI, SUB_TFT_CS);
     subTft.init(135, 240);
-    subTft.setRotation(1);
+    subTft.setRotation(3);
     subTft.invertDisplay(true);
 
     hal_bright_attach(SUB_TFT_BL);

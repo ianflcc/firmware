@@ -271,6 +271,29 @@ void begin_tft() {
  **  Draw boot screen
  *********************************************************************/
 void boot_screen() {
+#if defined(BRANDING_NAME)
+    tft.fillScreen(bruceConfig.bgColor);
+    // Cyberpunk Cian / Magenta boot frame
+    tft.drawRect(8, 8, tftWidth - 16, tftHeight - 16, bruceConfig.priColor);
+    tft.drawRect(12, 12, tftWidth - 24, tftHeight - 24, bruceConfig.secColor);
+    tft.fillRect(8, 8, 28, 4, bruceConfig.secColor);
+    tft.fillRect(tftWidth - 36, tftHeight - 12, 28, 4, bruceConfig.secColor);
+
+    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setTextSize(FG);
+    tft.drawCentreString(BRANDING_NAME, tftWidth / 2, (tftHeight / 2) - 42, 1);
+
+    tft.drawFastHLine(48, (tftHeight / 2) + 2, tftWidth - 96, bruceConfig.secColor);
+
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
+    tft.setTextSize(FM);
+    tft.drawCentreString("TERM512 // CYBERPUNK", tftWidth / 2, (tftHeight / 2) + 12, 1);
+
+    tft.setTextColor(TFT_WHITE, bruceConfig.bgColor);
+    tft.setTextSize(FP);
+    tft.drawCentreString(BRUCE_VERSION, tftWidth / 2, (tftHeight / 2) + 38, 1);
+    tft.setTextSize(FM);
+#else
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FM);
     tft.drawPixel(0, 0, bruceConfig.bgColor);
@@ -281,6 +304,7 @@ void boot_screen() {
     tft.drawCentreString(
         "PREDATORY FIRMWARE", tftWidth / 2, tftHeight + 2, 1
     ); // will draw outside the screen on non touch devices
+#endif
 }
 
 /*********************************************************************
@@ -302,6 +326,15 @@ void boot_screen_anim() {
     if (bruceConfig.theme.boot_img) boot_img = 5; // override others
 
     tft.drawPixel(0, 0, 0);       // Forces back communication with TFT, to avoid ghosting
+#if defined(BRANDING_NAME)
+    if (boot_img == 0) {
+        while (millis() < i + 2500) {
+            if (check(AnyKeyPress)) break;
+            delay(20);
+        }
+        return;
+    }
+#endif
                                   // Start image loop
     while (millis() < i + 7000) { // boot image lasts for 5 secs
         if ((millis() - i > 2000) && !drawn) {

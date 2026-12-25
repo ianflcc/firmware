@@ -3,8 +3,15 @@
 #include "hal/bright/bright.h"
 #include <Adafruit_TCA8418.h>
 #include <Keyboard.h>
+#include <LittleFS.h>
 #include <Wire.h>
 #include <interface.h>
+#if defined(CARDPUTER_EXT_TFT)
+#include "sub_display.h"
+#if __has_include("local_wifi.h")
+#include "local_wifi.h"
+#endif
+#endif
 
 #define CAP_CC1101_GDO0_PIN 15
 #define TCA8418_I2C_ADDR 0x34
@@ -268,6 +275,43 @@ void _post_setup_gpio() {
     pinMode(11, INPUT);
     attachInterruptArg(digitalPinToInterrupt(11), gpio_isr_handler, nullptr, CHANGE);
     tca.enableInterrupts();
+
+#if defined(CARDPUTER_EXT_TFT)
+    subDisplayInit();
+
+#ifdef LOCAL_WIFI_SSID
+    if (!bruceConfig.hasWifiCredential(LOCAL_WIFI_SSID)) {
+        bruceConfig.addWifiCredential(LOCAL_WIFI_SSID, LOCAL_WIFI_PASS);
+    }
+    if (!bruceConfig.wifiAtStartup) {
+        bruceConfig.setWifiAtStartup(1);
+    }
+#endif
+
+    // Seed starter BadUSB scripts in LittleFS on first boot
+    if (!LittleFS.exists("/badusb")) {
+        LittleFS.mkdir("/badusb");
+        auto writePayload = [](const char *path, const char *body) {
+            File f = LittleFS.open(path, FILE_WRITE);
+            if (f) {
+                f.print(body);
+                f.close();
+            }
+        };
+        writePayload(
+            "/badusb/win_sysinfo.txt",
+            "DELAY 500\nGUI r\nDELAY 400\nSTRING cmd /k systeminfo & ipconfig\nENTER\n"
+        );
+        writePayload(
+            "/badusb/win_wifi_profiles.txt",
+            "DELAY 500\nGUI r\nDELAY 400\nSTRING cmd /k netsh wlan show profiles\nENTER\n"
+        );
+        writePayload(
+            "/badusb/linux_sysinfo.txt",
+            "DELAY 500\nCTRL ALT t\nDELAY 600\nSTRING uname -a && ip a\nENTER\n"
+        );
+    }
+#endif
 }
 
 /*********************************************************************
@@ -278,6 +322,8 @@ void _post_setup_gpio() {
 void _setBrightness(uint8_t brightval) {
 #if TFT_BL >= 0
     hal_bright_set(TFT_BL, brightval, brightCurve);
+#elif defined(CARDPUTER_EXT_TFT)
+    subDisplaySetBacklight(brightval);
 #else
     (void)brightval; // CapTFT/TERM512 backlight is hard-wired on.
 #endif

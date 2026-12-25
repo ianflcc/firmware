@@ -8,6 +8,7 @@
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
 #include <WiFi.h>
+#include <esp_heap_caps.h>
 #include <globals.h>
 
 namespace {
@@ -73,6 +74,7 @@ void drawStatusDashboard() {
     static bool lastSd = false;
     static bool lastBle = false;
     static uint32_t lastHeapKb = 0;
+    static uint32_t lastDmaKb = 0;
     static uint32_t lastSec = 999999;
 
     if (firstDraw) {
@@ -178,18 +180,21 @@ void drawStatusDashboard() {
         subTft.print(BLEConnected ? "CONNECTED" : "STANDBY");
     }
 
-    // SD + Heap
+    // SD + Heap + Largest contiguous DMA block
     uint32_t heapKb = ESP.getFreeHeap() / 1024;
-    if (sdcardMounted != lastSd || abs((int)heapKb - (int)lastHeapKb) >= 2 || lastHeapKb == 0) {
+    uint32_t dmaKb = heap_caps_get_largest_free_block(MALLOC_CAP_DMA) / 1024;
+    if (sdcardMounted != lastSd || abs((int)heapKb - (int)lastHeapKb) >= 2 ||
+        abs((int)dmaKb - (int)lastDmaKb) >= 2 || lastHeapKb == 0) {
         lastSd = sdcardMounted;
         lastHeapKb = heapKb;
+        lastDmaKb = dmaKb;
         subTft.fillRect(40, 102, 194, 14, ST77XX_BLACK);
         subTft.setTextSize(1);
         subTft.setCursor(40, 104);
         subTft.setTextColor(sdcardMounted ? CYBER_GREEN : CYBER_YELLOW);
         subTft.print(sdcardMounted ? "SD:OK" : "SD:--");
         subTft.setTextColor(CYBER_CYAN);
-        subTft.printf("  RAM:%luKB", (unsigned long)heapKb);
+        subTft.printf(" RAM:%luK DMA:%luK", (unsigned long)heapKb, (unsigned long)dmaKb);
     }
 }
 
@@ -222,7 +227,7 @@ void subDisplayInit() {
 
     subReady = true;
     drawSplash();
-    xTaskCreate(subDisplayTask, "SubDisp", 4096, nullptr, 1, nullptr);
+    xTaskCreate(subDisplayTask, "SubDisp", 2560, nullptr, 1, nullptr);
 }
 
 #endif

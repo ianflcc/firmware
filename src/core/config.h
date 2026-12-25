@@ -97,8 +97,12 @@ public:
     String wdgwarsApiKey = "your 64-char hex key from wdgwars.pl/profile";
     int devMode = 0;
 
+#ifndef DEFAULT_MAIN_MENU_STYLE
+#define DEFAULT_MAIN_MENU_STYLE MAIN_MENU_CAROUSEL
+#endif
+
     int colorInverted = DEFAULT_COLOR_INVERTED;
-    int mainMenuStyle = MAIN_MENU_CAROUSEL;
+    int mainMenuStyle = DEFAULT_MAIN_MENU_STYLE;
     int badUSBBLEKeyboardLayout = 0;
     uint16_t badUSBBLEKeyDelay = 10;
     bool badUSBBLEShowOutput = true;

@@ -283,9 +283,6 @@ void _post_setup_gpio() {
     if (!bruceConfig.hasWifiCredential(LOCAL_WIFI_SSID)) {
         bruceConfig.addWifiCredential(LOCAL_WIFI_SSID, LOCAL_WIFI_PASS);
     }
-    if (!bruceConfig.wifiAtStartup) {
-        bruceConfig.setWifiAtStartup(1);
-    }
 #endif
 
     // Seed starter BadUSB scripts in LittleFS on first boot
